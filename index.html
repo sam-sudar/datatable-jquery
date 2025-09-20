@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="index.css" />
+    <title>Seat Table</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <style></style>
+  </head>
+  <body>
+    <div>
+      <table id="seatTable">
+        <thead>
+          <tr>
+            <th>Seat</th>
+            <th>Price</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <div class="pagination">
+        <span id="pageInfo"></span>
+        <button id="prevBtn">Previous</button>
+        <button id="nextBtn">Next</button>
+      </div>
+    </div>
+
+    <script>
+      let seats = [];
+      let currentPage = 1;
+      let pageSize = 6;
+
+      async function getSeatInfo() {
+        const response = await fetch("https://viaje.ai/seatinfo_api/");
+        if (!response.ok) throw new Error("Failed to fetch seat info");
+        return response.json();
+      }
+
+      async function loadSeats() {
+        try {
+          const result = await getSeatInfo();
+          seats = result.data;
+          showTable();
+        } catch (error) {
+          showTable();
+        }
+      }
+
+      function showTable() {
+        let totalPages = Math.ceil(seats.length / pageSize);
+        let startIndex = (currentPage - 1) * pageSize;
+        let endIndex = startIndex + pageSize;
+        let currentSeats = seats.slice(startIndex, endIndex);
+
+        let tbody = $("#seatTable tbody");
+        tbody.empty();
+
+        currentSeats.forEach(function (seat) {
+          let status = seat.status === "A" ? "Available" : "Booked";
+          let row = `<tr>
+                    <td>${seat.seat_no}</td>
+                    <td>₹${seat.price}</td>
+                    <td>${status}</td>
+                </tr>`;
+          tbody.append(row);
+        });
+
+        $("#pageInfo").text(`Page ${currentPage} of ${totalPages}`);
+        $("#prevBtn").prop("disabled", currentPage === 1);
+        $("#nextBtn").prop("disabled", currentPage === totalPages);
+      }
+
+      $("#prevBtn").click(function () {
+        if (currentPage > 1) {
+          currentPage--;
+          showTable();
+        }
+      });
+
+      $("#nextBtn").click(function () {
+        let totalPages = Math.ceil(seats.length / pageSize);
+        if (currentPage < totalPages) {
+          currentPage++;
+          showTable();
+        }
+      });
+
+      $(document).ready(function () {
+        loadSeats();
+      });
+    </script>
+  </body>
+</html>
